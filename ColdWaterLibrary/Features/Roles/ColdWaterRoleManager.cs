@@ -31,7 +31,8 @@
         {
             Roles.Remove(player);
             Roles.Add(player, cwRole);
-            player.Role.Set(cwRole.RoleTypeId);
+            player.CustomName = cwRole.PlayerName;
+            player.Role.Set(cwRole.RoleType);
             player.Position = cwRole.SpawnRole.GetRandomSpawnLocation().Position;
             player.ClearInventory();
             foreach (ItemType type in cwRole.Items)

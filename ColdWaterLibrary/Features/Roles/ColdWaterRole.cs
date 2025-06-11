@@ -8,16 +8,18 @@ namespace ColdWaterLibrary.Features.Roles
     [Serializable]
     public class ColdWaterRole
     {
-        public int Id { get; set; }
+        public int Id { get; set; } = 0;
 
-        public string Name { get; set; }
+        public string PlayerName { get; set; } = "%nick%";
 
-        public RoleTypeId RoleTypeId { get; set; }
+        public string Name { get; set; } = "Rolename";
 
-        public RoleTypeId SpawnRole { get; set; }
+        public RoleTypeId RoleType { get; set; } = RoleTypeId.ClassD;
 
-        public List<ItemType> Items { get; set; }
+        public RoleTypeId SpawnRole { get; set; } = RoleTypeId.NtfCaptain;
 
-        public Dictionary<AmmoType, ushort> Ammo { get; set; }
+        public List<ItemType> Items { get; set; } = new List<ItemType>() { ItemType.Coin };
+
+        public Dictionary<AmmoType, ushort> Ammo { get; set; } = new Dictionary<AmmoType, ushort> { { AmmoType.Nato9, 20 } };
     }
 }
