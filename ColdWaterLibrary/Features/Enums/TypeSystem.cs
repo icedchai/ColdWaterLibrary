@@ -25,6 +25,11 @@
         /// </summary>
         BaseGame = 3,
 
+        /// <summary>
+        /// Created by ColdWaterLibrary (for internal use)
+        /// </summary>
+        ColdWater = 4,
+
         UcrRole = Uncomplicated,
         CrRole = ExiledCustom,
         BaseGameRole = BaseGame,

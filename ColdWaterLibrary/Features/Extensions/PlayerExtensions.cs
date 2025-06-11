@@ -19,6 +19,7 @@
     using RemoteAdmin.Communication;
     using LabPlayer = LabApi.Features.Wrappers.Player;
     using ColdWaterLibrary.Features.Wrappers;
+    using ColdWaterLibrary.Features.Roles;
 
     /// <summary>
     /// <see cref="Player"/> extensions for ColdWaterLib.
@@ -27,6 +28,11 @@
     {
         public static OverallRoleType GetOverallRoleType(this Player player)
         { 
+            if (ColdWaterRoleManager.Singleton.Roles.TryGetValue(player, out ColdWaterRole cwRole))
+            {
+                return new OverallRoleType(TypeSystem.ColdWater, cwRole.Id);
+            }
+
             if (UncomplicatedIntegration.IsUcrLoaded)
             {
                 MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(LabPlayer) });
@@ -74,26 +80,21 @@
                     return false;
                 }
             }
-            else
-            {
-                MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(LabPlayer) });
-                if (summonedCustomRoleGet is null)
-                {
-                    summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(Player) });
-                    ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { player });
-                }
-                else
-                {
-                    LabPlayer labPlayer = LabPlayer.Get(player.ReferenceHub);
-                    ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { labPlayer });
-                }
-
-            }
 
             switch (roleType.RoleType)
             {
                 case TypeSystem.Uncomplicated:
-                    if (ucrSumRole is null) return false;
+                    MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(LabPlayer) });
+                    if (summonedCustomRoleGet is null)
+                    {
+                        summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(Player) });
+                        ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { player });
+                    }
+                    else
+                    {
+                        LabPlayer labPlayer = LabPlayer.Get(player.ReferenceHub);
+                        ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { labPlayer });
+                    }
                     PropertyInfo ucrRoleProp = ucrSumRole.GetType().GetProperty("Role");
                     object ucrSumRoleRole = ucrRoleProp.GetValue(ucrSumRole);
                     PropertyInfo ucrRoleIdProp = ucrSumRoleRole.GetType().GetProperty("Id");
@@ -115,6 +116,15 @@
                     }
 
                     return player.Role.Type == roleid;
+                case TypeSystem.ColdWater:
+                    if (ColdWaterRoleManager.Singleton.Roles.TryGetValue(player, out ColdWaterRole cwRole))
+                    {
+                        return cwRole.Id == roleType.RoleId;
+                    }
+                    else
+                    {
+                        return false;
+                    }
                 default: return false;
             }
         }
@@ -174,6 +184,14 @@
                     }
 
                     crRole.AddRole(player);
+                    break;
+                case TypeSystem.ColdWater:
+                    ColdWaterRole cwRole;
+                    if (ColdWaterRoleManager.Singleton.RegisteredRoles.TryGetValue(roleType.RoleId, out cwRole))
+                    {
+                        ColdWaterRoleManager.Singleton.Roles.Remove(player);
+                        ColdWaterRoleManager.Singleton.Roles.Add(player, cwRole);
+                    }
                     break;
             }
         }

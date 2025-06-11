@@ -8,6 +8,7 @@
     using System.Threading;
     using System.Threading.Tasks;
     using ColdWaterLibrary.Features.Enums;
+    using ColdWaterLibrary.Features.Roles;
     using ColdWaterLibrary.Integration;
     using Exiled.API.Extensions;
     using Exiled.CustomItems.API.Features;
@@ -157,6 +158,7 @@
         /// <returns>For <see cref="TypeSystem.BaseGame"/>: <see cref="RoleTypeId"/> : GetFullName.
         /// <para></para>For <see cref="TypeSystem.ExiledCustom"/>: <see cref="CustomRole"/> : Name.
         /// <para></para>For <see cref="TypeSystem.Uncomplicated"/>: ICustomRole : Name.
+        /// <para></para>For <see cref="TypeSystem.ColdWater"/>: ColdWaterRole : Name.
         /// <para></para>or <see cref="null"/>.</returns>
         public string GetName()
         {
@@ -192,6 +194,12 @@
                         return (string)nameInfo.GetValue(parameters[1]);
                     }
 
+                    break;
+                case TypeSystem.ColdWater:
+                    if (!ColdWaterRoleManager.Singleton.RegisteredRoles.TryGetValue(RoleId, out ColdWaterRole cwRole))
+                    {
+                        return cwRole.Name;
+                    }
                     break;
             }
 

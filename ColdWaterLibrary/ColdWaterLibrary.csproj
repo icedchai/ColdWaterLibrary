@@ -93,6 +93,8 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Features\Roles\ColdWaterRole.cs" />
+    <Compile Include="Features\Roles\ColdWaterRoleManager.cs" />
     <Compile Include="Features\Enums\TypeSystem.cs" />
     <Compile Include="Features\Helpers\SoundHelper.cs" />
     <Compile Include="Integration\UncomplicatedIntegration.cs" />
