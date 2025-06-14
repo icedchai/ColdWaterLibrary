@@ -189,8 +189,7 @@
                     ColdWaterRole cwRole;
                     if (ColdWaterRoleManager.Singleton.RegisteredRoles.TryGetValue(roleType.RoleId, out cwRole))
                     {
-                        ColdWaterRoleManager.Singleton.Roles.Remove(player);
-                        ColdWaterRoleManager.Singleton.Roles.Add(player, cwRole);
+                        ColdWaterRoleManager.Singleton.AddRole(player, cwRole);
                     }
                     break;
             }

@@ -74,24 +74,40 @@
         /// <summary>
         /// Plays a sound in the specified position.
         /// </summary>
-        /// <param name="pos">The position to play the sound at.</param>
-        /// <param name="sound">The name of the sound to play.</param>
-        /// <param name="audioPlayer">The audioplayer playing the noise.</param>
-        /// <param name="speaker">The speaker playing the noise.</param>
-        /// <param name="loop">Whether to loop the noise.</param>
-        /// <param name="spatial">Whether to make the sound spatial.</param>
-        public static void PlaySound(Vector3 pos, string sound, out AudioPlayer audioPlayer, out Speaker speaker, bool loop = false, bool spatial = true, float minDistance = 5, float maxDistance = 15f)
+        public static void PlaySound(Vector3 pos, string sound, out AudioPlayer audioPlayer, out Speaker speaker, bool loop = false, bool spatial = true, float minDistance = 5, float maxDistance = 15f) => PlaySound(pos, sound, out audioPlayer, out speaker, out _, loop, spatial, minDistance, maxDistance);
+
+        /// <summary>
+        /// Plays a sound in the specified position.
+        /// </summary>
+        public static void PlaySound(Vector3 pos, string sound, out AudioPlayer audioPlayer, out Speaker speaker, out AudioClipPlayback audioClipPlayback, bool loop = false, bool spatial = true, float minDistance = 5, float maxDistance = 15f)
         {
-            AudioPlayers++;
-            audioPlayer = AudioPlayer.CreateOrGet($"icedchqi_audioplayer_{AudioPlayers}", destroyWhenAllClipsPlayed: true);
-            speaker = audioPlayer.AddSpeaker("main", position: pos, isSpatial: spatial, minDistance: minDistance, maxDistance: maxDistance);
-            audioPlayer.AddClip(RegisteredNoiseLookupTable[sound] is null ? sound : RegisteredNoiseLookupTable[sound].RandomItem(), loop: loop);
+            if (!spatial)
+            {
+                audioPlayer = AudioPlayer.CreateOrGet("icedchqi_audioplayer_global");
+                speaker = audioPlayer.GetOrAddSpeaker("main", 1, false, 50000, 50000);
+            }
+            else
+            {
+                AudioPlayers++;
+                audioPlayer = AudioPlayer.CreateOrGet($"icedchqi_audioplayer_{AudioPlayers}", destroyWhenAllClipsPlayed: true);
+                speaker = audioPlayer.AddSpeaker("main", position: pos, isSpatial: spatial, minDistance: minDistance, maxDistance: maxDistance);
+            }
+            audioClipPlayback = audioPlayer.AddClip(RegisteredNoiseLookupTable[sound] is null ? sound : RegisteredNoiseLookupTable[sound].RandomItem(), loop: loop);
         }
 
+        /// <summary>
+        /// Plays a sound in the specified position.
+        /// </summary>
         public static void PlaySound(string sound, bool loop = false) => PlaySound(Vector3.zero, sound, out AudioPlayer _, out Speaker _, loop, false, 50000, 50000);
 
+        /// <summary>
+        /// Plays a sound in the specified position.
+        /// </summary>
         public static void PlaySound(Vector3 pos, string sound) => PlaySound(pos, sound, out AudioPlayer _, out Speaker _);
 
+        /// <summary>
+        /// Plays a sound in the specified position.
+        /// </summary>
         public static void PlaySound(Player player, string sound, bool loop = false)
         {
             PlaySound(player.Position, sound, out AudioPlayer _, out Speaker speaker, loop: loop);

@@ -1,10 +1,12 @@
 ﻿namespace ColdWaterLibrary.Features.Roles
 {
+    using ColdWaterLibrary.Features.Extensions;
     using Exiled.API.Enums;
     using Exiled.API.Extensions;
     using Exiled.API.Features;
     using Exiled.API.Features.Items;
     using Exiled.Events.EventArgs.Player;
+    using MEC;
     using System;
     using System.Collections.Generic;
     using System.Linq;
@@ -29,8 +31,6 @@
 
         public void AddRole(Player player, ColdWaterRole cwRole)
         {
-            Roles.Remove(player);
-            Roles.Add(player, cwRole);
             player.CustomName = cwRole.PlayerName;
             player.Role.Set(cwRole.RoleType);
             player.Position = cwRole.SpawnRole.GetRandomSpawnLocation().Position;
@@ -47,6 +47,8 @@
             {
                 player.AddAmmo(kvp.Key, kvp.Value);
             }
+            Roles.Remove(player);
+            Roles.Add(player, cwRole);
         }
 
         public void RegisterRole(ColdWaterRole coldWaterRole)

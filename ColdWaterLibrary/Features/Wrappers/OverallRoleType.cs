@@ -196,7 +196,7 @@
 
                     break;
                 case TypeSystem.ColdWater:
-                    if (!ColdWaterRoleManager.Singleton.RegisteredRoles.TryGetValue(RoleId, out ColdWaterRole cwRole))
+                    if (ColdWaterRoleManager.Singleton.RegisteredRoles.TryGetValue(RoleId, out ColdWaterRole cwRole))
                     {
                         return cwRole.Name;
                     }
