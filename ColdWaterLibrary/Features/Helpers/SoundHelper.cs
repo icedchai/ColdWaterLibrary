@@ -1,6 +1,5 @@
 ﻿namespace ColdWaterLibrary.Audio.Features.Helpers
 {
-    using Exiled.API.Features;
     using System;
     using System.Collections.Generic;
     using System.IO;
@@ -8,6 +7,8 @@
     using System.Text;
     using System.Threading.Tasks;
     using UnityEngine;
+    using Speaker = Speaker;
+    using Logger = LabApi.Features.Console.Logger;
 
     /// <summary>
     /// Manages and plays sounds in groups.
@@ -15,6 +16,16 @@
     public class SoundHelper
     {
         public static Dictionary<string, List<string>> RegisteredNoiseLookupTable { get; internal set; } = new();
+
+        /// <summary>
+        /// Gets a member of the soundgroup specified if the soundgroup exists, otherwise the name of the sound.
+        /// </summary>
+        /// <param name="sound">The soundgroup.</param>
+        /// <returns>A member of the soundgroup of the name <paramref name="sound"/> if it exists, otherwise <paramref name="sound"/>.</returns>
+        public static string GetSound(string sound)
+        {
+            return RegisteredNoiseLookupTable[sound] is null ? sound : RegisteredNoiseLookupTable[sound].RandomItem();
+        }
 
         /// <summary>
         /// Registers a sound group.
@@ -30,11 +41,11 @@
                     if (path.Contains("{defaultpath}"))
                     {
                         string[] pathsSplit = path.Split(new string[] { "{defaultpath}" }, StringSplitOptions.RemoveEmptyEntries);
-                        newPath = Path.Combine(Paths.Plugins, pathsSplit[0]);
+                        newPath = Path.Combine(LabApi.Loader.Features.Paths.PathManager.Plugins.FullName, pathsSplit[0]);
                     }
 
                     AudioClipStorage.LoadClip(newPath, path);
-                    Log.Debug($"registered {newPath} under {kvp.Key}");
+                    Logger.Debug($"registered {newPath} under {kvp.Key}");
                 }
 
                 if (!RegisteredNoiseLookupTable.TryGetValue(kvp.Key, out _))
@@ -43,7 +54,7 @@
                 }
                 else
                 {
-                    Log.Warn($"Attempted to register a sound group that already exists!");
+                    Logger.Warn($"Attempted to register a sound group that already exists!");
                 }
             }
         }
@@ -71,6 +82,13 @@
 
         private static long AudioPlayers { get; set; } = long.MinValue;
 
+        public static void PlaySoundGlobal(string sound, out AudioClipPlayback audioClipPlayback,  bool loop = false)
+        {
+            AudioPlayer audioPlayer = AudioPlayer.CreateOrGet("icedchqi_audioplayer_global");
+            Speaker speaker = audioPlayer.GetOrAddSpeaker("main", 1, false, 50000, 50000);
+            audioClipPlayback = audioPlayer.AddClip(GetSound(sound), loop: loop);
+        }
+
         /// <summary>
         /// Plays a sound in the specified position.
         /// </summary>
@@ -81,18 +99,10 @@
         /// </summary>
         public static void PlaySound(Vector3 pos, string sound, out AudioPlayer audioPlayer, out Speaker speaker, out AudioClipPlayback audioClipPlayback, bool loop = false, bool spatial = true, float minDistance = 5, float maxDistance = 15f)
         {
-            if (!spatial)
-            {
-                audioPlayer = AudioPlayer.CreateOrGet("icedchqi_audioplayer_global");
-                speaker = audioPlayer.GetOrAddSpeaker("main", 1, false, 50000, 50000);
-            }
-            else
-            {
-                AudioPlayers++;
-                audioPlayer = AudioPlayer.CreateOrGet($"icedchqi_audioplayer_{AudioPlayers}", destroyWhenAllClipsPlayed: true);
-                speaker = audioPlayer.AddSpeaker("main", position: pos, isSpatial: spatial, minDistance: minDistance, maxDistance: maxDistance);
-            }
-            audioClipPlayback = audioPlayer.AddClip(RegisteredNoiseLookupTable[sound] is null ? sound : RegisteredNoiseLookupTable[sound].RandomItem(), loop: loop);
+            AudioPlayers++;
+            audioPlayer = AudioPlayer.CreateOrGet($"icedchqi_audioplayer_{AudioPlayers}", destroyWhenAllClipsPlayed: true);
+            speaker = audioPlayer.AddSpeaker("main", position: pos, isSpatial: spatial, minDistance: minDistance, maxDistance: maxDistance);
+            audioClipPlayback = audioPlayer.AddClip(GetSound(sound), loop: loop);
         }
 
         /// <summary>
@@ -108,10 +118,10 @@
         /// <summary>
         /// Plays a sound in the specified position.
         /// </summary>
-        public static void PlaySound(Player player, string sound, bool loop = false)
+        public static void PlaySound(Transform parent, string sound, bool loop = false)
         {
-            PlaySound(player.Position, sound, out AudioPlayer _, out Speaker speaker, loop: loop);
-            speaker.transform.parent = player.Transform;
+            PlaySound(parent.position, sound, out AudioPlayer _, out Speaker speaker, loop: loop);
+            speaker.transform.parent = parent;
         }
     }
 }

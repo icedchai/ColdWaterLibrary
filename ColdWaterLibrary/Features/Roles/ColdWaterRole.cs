@@ -1,5 +1,4 @@
-﻿using Exiled.API.Enums;
-using PlayerRoles;
+﻿using PlayerRoles;
 using System;
 using System.Collections.Generic;
 
@@ -20,6 +19,6 @@ namespace ColdWaterLibrary.Features.Roles
 
         public List<ItemType> Items { get; set; } = new List<ItemType>() { ItemType.Coin };
 
-        public Dictionary<AmmoType, ushort> Ammo { get; set; } = new Dictionary<AmmoType, ushort> { { AmmoType.Nato9, 20 } };
+        public Dictionary<ItemType, ushort> Ammo { get; set; } = new Dictionary<ItemType, ushort>() { { ItemType.Ammo9x19, 20 } };
     }
 }

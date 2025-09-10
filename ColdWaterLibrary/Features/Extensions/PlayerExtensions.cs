@@ -1,26 +1,18 @@
-﻿namespace ColdWaterLibrary.Features.Extensions
-{
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Reflection;
-    using System.Text;
-    using System.Threading.Tasks;
-    using ColdWaterLibrary.Features.Enums;
-    using ColdWaterLibrary.Integration;
-    using ColdWaterLibrary.Features;
-    using Exiled.API.Features;
-    using Exiled.API.Features.Roles;
-    using Exiled.CustomRoles.API;
-    using Exiled.CustomRoles.API.Features;
-    using Exiled.Events.EventArgs.Player;
-    using Exiled.Loader;
-    using PlayerRoles;
-    using RemoteAdmin.Communication;
-    using LabPlayer = LabApi.Features.Wrappers.Player;
-    using ColdWaterLibrary.Features.Wrappers;
-    using ColdWaterLibrary.Features.Roles;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using ColdWaterLibrary.Features.Enums;
+using ColdWaterLibrary.Integration;
+using PlayerRoles;
+using LabApi.Features.Wrappers;
+using ColdWaterLibrary.Features.Wrappers;
+using ColdWaterLibrary.Features.Roles;
+using LabApi.Features.Wrappers;
+using LabApi.Features.Console;
 
+namespace ColdWaterLibrary.Features.Extensions
+{
     /// <summary>
     /// <see cref="Player"/> extensions for ColdWaterLib.
     /// </summary>
@@ -35,18 +27,10 @@
 
             if (UncomplicatedIntegration.IsUcrLoaded)
             {
-                MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(LabPlayer) });
+                MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(Player) });
                 object ucrSumRole;
-                if (summonedCustomRoleGet is null)
-                {
-                    summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(Player) });
-                    ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { player });
-                }
-                else
-                {
-                    LabPlayer labPlayer = LabPlayer.Get(player.ReferenceHub);
-                    ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { labPlayer });
-                }
+                Player labPlayer = Player.Get(player.ReferenceHub);
+                ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { labPlayer });
 
                 if (ucrSumRole is not null)
                 {
@@ -61,13 +45,7 @@
                 }
             }
 
-            // Put Exiled CustomRoles here
-            if (!player.GetCustomRoles().IsEmpty())
-            {
-                return new OverallRoleType { RoleType = TypeSystem.ExiledCustom, RoleId = (int)player.GetCustomRoles()[0].Id };
-            }
-
-            return new OverallRoleType { RoleType = TypeSystem.BaseGame, RoleId = (int)player.Role.Type };
+            return new OverallRoleType { RoleType = TypeSystem.BaseGame, RoleId = (int)player.Role };
         }
 
         public static bool HasOverallRoleType(this Player player, OverallRoleType roleType)
@@ -84,38 +62,22 @@
             switch (roleType.RoleType)
             {
                 case TypeSystem.Uncomplicated:
-                    MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(LabPlayer) });
-                    if (summonedCustomRoleGet is null)
-                    {
-                        summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(Player) });
-                        ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { player });
-                    }
-                    else
-                    {
-                        LabPlayer labPlayer = LabPlayer.Get(player.ReferenceHub);
-                        ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { labPlayer });
-                    }
+                    MethodInfo summonedCustomRoleGet = UncomplicatedIntegration.SummonedCustomRoleType.GetMethod("Get", new Type[] { typeof(Player) });
+                    Player labPlayer = Player.Get(player.ReferenceHub);
+                    ucrSumRole = summonedCustomRoleGet.Invoke(null, new object[] { labPlayer });
                     PropertyInfo ucrRoleProp = ucrSumRole.GetType().GetProperty("Role");
                     object ucrSumRoleRole = ucrRoleProp.GetValue(ucrSumRole);
                     PropertyInfo ucrRoleIdProp = ucrSumRoleRole.GetType().GetProperty("Id");
                     object ucrRoleId = ucrRoleIdProp.GetValue(ucrSumRoleRole);
 
                     return (int)ucrRoleId == roleType.RoleId;
-                case TypeSystem.ExiledCustom:
-                    if (player.GetCustomRoles().IsEmpty())
-                    {
-                        return false;
-                    }
-
-                    CustomRole.TryGet((uint)roleType.RoleId, out CustomRole cr);
-                    return cr is not null && player.GetCustomRoles().Contains(cr);
                 case TypeSystem.BaseGame:
-                    if (!Enum.TryParse($"{roleType.RoleId}", out RoleTypeId roleid) || !player.GetCustomRoles().IsEmpty() || ucrSumRole is not null)
+                    if (!Enum.TryParse($"{roleType.RoleId}", out RoleTypeId roleid) || ucrSumRole is not null)
                     {
                         return false;
                     }
 
-                    return player.Role.Type == roleid;
+                    return player.Role == roleid;
                 case TypeSystem.ColdWater:
                     if (ColdWaterRoleManager.Singleton.Roles.TryGetValue(player, out ColdWaterRole cwRole))
                     {
@@ -149,11 +111,11 @@
                 case TypeSystem.BaseGame:
                     if (!Enum.TryParse(roleType.RoleId.ToString(), out RoleTypeId baserole))
                     {
-                        Log.Error($"At PlayerExtensions.SetOverallRole: BaseGame Role of ID {roleType.RoleId} does not exist!");
+                        Logger.Error($"At PlayerExtensions.SetOverallRole: BaseGame Role of ID {roleType.RoleId} does not exist!");
                         return;
                     }
 
-                    player.Role.Set(baserole);
+                    player.SetRole(baserole);
                     break;
                 case TypeSystem.Uncomplicated:
                     if (!UncomplicatedIntegration.IsUcrLoaded)
@@ -161,29 +123,11 @@
                         return;
                     }
 
-                    MethodInfo setCustomRole = UncomplicatedIntegration.UcrPlayerExtensionType.GetMethod("SetCustomRole", new Type[] { typeof(LabPlayer), typeof(int) });
-                    if (setCustomRole is null)
-                    {
-                        setCustomRole = UncomplicatedIntegration.UcrPlayerExtensionType.GetMethod("SetCustomRole", new Type[] { typeof(Player), typeof(int) });
-                        setCustomRole.Invoke(null, new object[] { player, roleType.RoleId });
-                    }
-                    else
-                    {
-                        LabPlayer labPlayer = LabPlayer.Get(player.ReferenceHub);
-                        setCustomRole.Invoke(null, new object[] { labPlayer, roleType.RoleId });
-                    }
+                    MethodInfo setCustomRole = UncomplicatedIntegration.UcrPlayerExtensionType.GetMethod("SetCustomRole", new Type[] { typeof(Player), typeof(int) });
+                    
+                    Player labPlayer = Player.Get(player.ReferenceHub);
+                    setCustomRole.Invoke(null, new object[] { labPlayer, roleType.RoleId });
                     // player.SetCustomRole(roleType.RoleId);
-                    break;
-                case TypeSystem.ExiledCustom:
-                    CustomRole crRole;
-                    CustomRole.TryGet((uint)roleType.RoleId, out crRole);
-                    if (crRole is null)
-                    {
-                        Log.Error($"At PlayerExtensions.SetOverallRole: Custom Role of ID {roleType.RoleId} does not exist!");
-                        return;
-                    }
-
-                    crRole.AddRole(player);
                     break;
                 case TypeSystem.ColdWater:
                     ColdWaterRole cwRole;

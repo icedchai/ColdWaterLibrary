@@ -10,10 +10,7 @@
     using ColdWaterLibrary.Features.Enums;
     using ColdWaterLibrary.Features.Roles;
     using ColdWaterLibrary.Integration;
-    using Exiled.API.Extensions;
-    using Exiled.CustomItems.API.Features;
-    using Exiled.CustomRoles.API.Features;
-    using Exiled.Loader;
+    using LabApi.Features.Extensions;
     using PlayerRoles;
 
     /// <summary>
@@ -55,28 +52,14 @@
 
             if (int.TryParse(x, out int i))
             {
-                // checks custom roles that use int as ID.
-                if (CustomRole.TryGet((uint)i, out CustomRole exiledCustomRole))
+                MethodInfo tryGet = UncomplicatedIntegration.CustomRoleType.GetMethod("TryGet");
+                object[] parameters = new object[] { i, null };
+                if ((bool)tryGet.Invoke(null, parameters))
                 {
-                    return exiledCustomRole;
-                }
-                else
-                {
-                    MethodInfo tryGet = UncomplicatedIntegration.CustomRoleType.GetMethod("TryGet");
-                    object[] parameters = new object[] { i, null };
-                    if ((bool)tryGet.Invoke(null, parameters))
-                    {
-                        return (OverallRoleType)parameters[1];
-                    }
+                    return (OverallRoleType)parameters[1];
                 }
 
                 return NullRole;
-            }
-
-            IEnumerable<CustomRole> customRoles = CustomRole.Registered.Where(r => r.Name.ToLower() == x.ToLower());
-            if (customRoles.Any())
-            {
-                return customRoles.First();
             }
 
             // TODO:
@@ -103,11 +86,6 @@
         public static implicit operator OverallRoleType(RoleTypeId x)
         {
             return new OverallRoleType(TypeSystem.BaseGame, (int)x);
-        }
-
-        public static implicit operator OverallRoleType(CustomRole x)
-        {
-            return new OverallRoleType(TypeSystem.ExiledCustom, (int)x.Id);
         }
 
         public static bool operator ==(OverallRoleType left, OverallRoleType right)
@@ -164,13 +142,6 @@
         {
             switch (RoleType)
             {
-                case TypeSystem.ExiledCustom:
-                    if (!CustomRole.TryGet((uint)RoleId, out CustomRole exiledCustomRole))
-                    {
-                        return string.Empty;
-                    }
-
-                    return exiledCustomRole.Name;
                 case TypeSystem.BaseGame:
                     RoleTypeId roleTypeId;
                     if (!Enum.TryParse(RoleId.ToString(), out roleTypeId))

@@ -14,11 +14,11 @@
         /// Created by Uncomplicated Custom Server team.
         /// </summary>
         Uncomplicated = 1,
-
+/*
         /// <summary>
         /// Created for the EXILED API.
         /// </summary>
-        ExiledCustom = 2,
+        ExiledCustom = 2,*/
 
         /// <summary>
         /// Created by Northwood as part of basegame.
@@ -31,7 +31,7 @@
         ColdWater = 4,
 
         UcrRole = Uncomplicated,
-        CrRole = ExiledCustom,
+        // CrRole = ExiledCustom,
         BaseGameRole = BaseGame,
     }
 }

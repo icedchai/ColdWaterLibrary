@@ -1,17 +1,19 @@
 ﻿namespace ColdWaterLibrary.Features.Roles
 {
     using ColdWaterLibrary.Features.Extensions;
-    using Exiled.API.Enums;
-    using Exiled.API.Extensions;
-    using Exiled.API.Features;
-    using Exiled.API.Features.Items;
-    using Exiled.Events.EventArgs.Player;
+    using LabApi.Features.Wrappers;
     using MEC;
+    using PlayerRoles.FirstPersonControl;
+    using PlayerRoles;
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
     using System.Threading.Tasks;
+    using UnityEngine;
+    using LabApi.Events.Arguments.PlayerEvents;
+    using InventorySystem.Items.Usables;
+    using PlayerHandlers = LabApi.Events.Handlers.PlayerEvents;
 
     /// <summary>
     /// Manages CWL roles.
@@ -29,21 +31,30 @@
 
         public Dictionary<Player, ColdWaterRole> Roles { get; internal set; } = new Dictionary<Player, ColdWaterRole>();
 
+        public static Vector3 GetRandomSpawnLocation(RoleTypeId roleType)
+        {
+            if (PlayerRoleLoader.TryGetRoleTemplate(roleType, out PlayerRoleBase result) && result is IFpcRole fpcRole &&
+                fpcRole.SpawnpointHandler != null &&
+                fpcRole.SpawnpointHandler.TryGetSpawnpoint(out Vector3 position, out float horizontalRotation))
+            {
+                return position;
+            }
+
+            return new Vector3(0, 0, 0);
+        }
+
         public void AddRole(Player player, ColdWaterRole cwRole)
         {
-            player.CustomName = cwRole.PlayerName;
-            player.Role.Set(cwRole.RoleType);
-            player.Position = cwRole.SpawnRole.GetRandomSpawnLocation().Position;
+            player.DisplayName = cwRole.PlayerName.Replace("%nick%", player.Nickname);
+            player.SetRole(cwRole.RoleType);
+            player.Position = GetRandomSpawnLocation(cwRole.SpawnRole);
             player.ClearInventory();
             foreach (ItemType type in cwRole.Items)
             {
                 Item item = player.AddItem(type);
-                if (item is Firearm firearm)
-                {
-                }
             }
 
-            foreach (KeyValuePair<AmmoType, ushort> kvp in cwRole.Ammo)
+            foreach (var kvp in cwRole.Ammo)
             {
                 player.AddAmmo(kvp.Key, kvp.Value);
             }
@@ -62,15 +73,15 @@
 
         private void RegisterEvents()
         {
-            Exiled.Events.Handlers.Player.ChangingRole += OnChangingRole;
+            PlayerHandlers.ChangingRole += OnChangingRole;
         }
 
         private void UnregisterEvents()
         {
-            Exiled.Events.Handlers.Player.ChangingRole -= OnChangingRole;
+            PlayerHandlers.ChangingRole -= OnChangingRole;
         }
 
-        private void OnChangingRole(ChangingRoleEventArgs e)
+        private void OnChangingRole(PlayerChangingRoleEventArgs e)
         {
             Roles.Remove(e.Player);
         }

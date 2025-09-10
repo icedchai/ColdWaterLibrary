@@ -1,6 +1,7 @@
 ﻿namespace ColdWaterLibrary.Integration
 {
-    using Exiled.Loader;
+    using LabApi.Loader.Features.Misc;
+    using LabApi.Loader.Features.Plugins;
     using System;
     using System.Collections.Generic;
     using System.Linq;
@@ -56,7 +57,14 @@
 
         private static void ReflectUncomplicated()
         {
-            UcrAssembly = Loader.Plugins.FirstOrDefault(p => p.Name is "UncomplicatedCustomRoles")?.Assembly;
+            Plugin ucr = LabApi.Loader.PluginLoader.EnabledPlugins.FirstOrDefault(p => p.Name is "UncomplicatedCustomRoles");
+            if (ucr == null || !ucr.TryGetLoadedAssembly(out Assembly assembly))
+            {
+                return;
+            }
+
+            UcrAssembly = assembly;
+
             if (UcrAssembly is null)
             {
                 UcrAssembly = LabApi.Loader.PluginLoader.Plugins.FirstOrDefault(p => p.Key.Name is "UncomplicatedCustomRoles").Value;
